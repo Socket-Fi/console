@@ -1,5 +1,89 @@
 import { useNavigate } from "react-router-dom";
 
+const TERMS_AND_CONDITIONS = [
+	{
+		title: "Acceptance of Terms",
+		description:
+			"By creating an account or using SocketFi, you agree to these Terms, our Privacy Policy, and all applicable laws.",
+		list: [],
+		footer: null,
+	},
+	{
+		title: "Services Provided",
+		description: null,
+		list: [
+			{
+				text: "SocketFi provides Soroban-based smart wallets with on-chain authentication using BLS-12 signatures.",
+			},
+			{
+				text: "Users may access decentralized applications (dApps) within the Soroban and Stellar ecosystem.",
+			},
+			{
+				text: "Social profile binding (email, Twitter, Telegram, Discord) is entirely optional and not required for wallet functionality.",
+			},
+		],
+		footer: null,
+	},
+	{
+		title: "Wallet Security",
+		description: null,
+		list: [
+			{
+				text: "Private keys are encrypted and stored only in independent signer nodes or your local device.",
+			},
+			{ text: "SocketFi does not have direct access to user private keys." },
+			{
+				text: "You are responsible for securing your device and passkey credentials.",
+			},
+		],
+		footer: null,
+	},
+	{
+		title: "Transaction Authorization",
+		description: null,
+		list: [
+			{ text: "All transactions require explicit user approval via passkey." },
+			{
+				text: "SocketFi servers coordinate with signer nodes to aggregate BLS signatures for on-chain verification.",
+			},
+			{ text: "Once submitted, transactions are irreversible and final." },
+		],
+		footer: null,
+	},
+	{
+		title: "Social Account Binding & Recovery",
+		description: null,
+		list: [
+			{
+				text: "Binding social accounts is optional and only provides added convenience (humanized links, recovery options).",
+			},
+			{
+				text: "Recovery requests may require additional verification, including KYC checks.",
+			},
+			{
+				text: "SocketFi reserves the right to reject recovery requests that do not pass verification.",
+			},
+		],
+		footer: null,
+	},
+	{
+		title: "User Responsibilities",
+		description: null,
+		list: [
+			{
+				text: "You agree not to use SocketFi for illegal or fraudulent purposes.",
+			},
+			{
+				text: "You are responsible for all activity under your account and wallet.",
+			},
+			{
+				text: "You must comply with applicable laws in your jurisdiction regarding digital assets and decentralized applications.",
+			},
+		],
+		footer: null,
+	},
+];
+
 function TermsAndConditions() {
 	const navigate = useNavigate();
 	return (
@@ -25,34 +109,45 @@ function TermsAndConditions() {
 
 					<div className="text-[#374151] md:text-[18px] space-y-6 text-justify">
 						<p>
-							Lorem ipsum dolor sit amet consectetur adipisicing elit.
-							Similique, aspernatur error. Asperiores sit, deleniti possimus quo
-							a ad quasi consectetur quam error maxime expedita doloribus. Optio
-							porro nam dolores nulla! Lorem ipsum dolor sit, amet consectetur
-							adipisicing elit. Cumque molestias, impedit eos, quisquam tempora
-							beatae neque ducimus, placeat temporibus sit omnis. Velit in
-							mollitia cumque soluta ex. Assumenda, amet pariatur.
+							Welcome to SocketFi! By accessing or using our smart wallet and
+							platform, you agree to the following Terms & Conditions. Please
+							read them carefully.
 						</p>
 
-						<p>
-							Lorem ipsum dolor sit amet consectetur adipisicing elit. Id modi
-							accusamus beatae, aspernatur ea quo, nulla cupiditate pariatur
-							magnam, quas laudantium reiciendis molestias sint voluptate
-							aperiam vel provident reprehenderit qui. Lorem ipsum dolor sit
-							amet consectetur adipisicing elit. Repellat iusto earum similique
-							consequuntur, rem provident inventore eligendi odit illum fuga
-							nihil deserunt mollitia ex eaque tempore sed quos vero? Eaque?
-						</p>
+						<ol className="list-decimal space-y-8 pl-4">
+							{TERMS_AND_CONDITIONS.map((section, index) => (
+								<li key={index}>
+									<h3 className="font-semibold mb-2 text-[20px] md:text-[24px] text-[#161616]">
+										{section.title}
+									</h3>
 
-						<p>
-							Lorem ipsum dolor sit amet consectetur adipisicing elit. Adipisci
-							maiores consequuntur illo, repellat labore fugit odio quod minima
-							iusto provident, suscipit cum, soluta incidunt inventore vel sit.
-							Sequi, cumque molestias! Lorem ipsum dolor sit amet consectetur
-							adipisicing elit. Voluptas pariatur, magni neque deserunt iusto
-							magnam tempora accusantium, nulla asperiores ducimus libero
-							recusandae autem atque ipsa hic numquam nesciunt earum sed.
-						</p>
+									{section.description && (
+										<p className="mb-4">{section.description}</p>
+									)}
+
+									{section.list && section.list.length > 0 && (
+										<ul className="list-disc space-y-3 pl-10">
+											{section.list.map((item, idx) => (
+												<li key={idx}>
+													{item.term && item.description ? (
+														<div className="flex gap-1 flex-wrap">
+															<span className="font-semibold shrink-0">
+																{item.term}:
+															</span>
+															<span>{item.description}</span>
+														</div>
+													) : (
+														<span>{item.text}</span>
+													)}
+												</li>
+											))}
+										</ul>
+									)}
+
+									{section.footer && <p className="mt-4">{section.footer}</p>}
+								</li>
+							))}
+						</ol>
 					</div>
 				</div>
 			</section>
