@@ -16,6 +16,7 @@ import axios from "axios";
 import Footer from "./common/Footer";
 import PrivacyPolicy from "./pages/privacy-policy/PrivacyPolicy";
 import TermsAndConditions from "./pages/terms-&-conditions/TermsAndConditions";
+import ScrollToTop from "./components/ScrollToTop";
 
 const STAT_URL = "https://history.socket.fi";
 
@@ -80,6 +81,7 @@ function App() {
 	return (
 		<div className="bg-gray-50">
 			<Router>
+				<ScrollToTop />
 				<Header
 					setNetwork={setNetwork}
 					setUserKey={setUserKey}
