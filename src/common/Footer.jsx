@@ -1,166 +1,141 @@
-import React, { useState } from "react";
 import Logo from "../assets/socketLogo.svg";
 import { Link } from "react-router-dom";
+import { Send, ArrowUpRight } from "lucide-react";
 
 export default function Footer() {
-	return (
-		<footer className="py-12 sm:pt-16 lg:pt-20">
-			<div className="px-4 mx-auto max-w-7xl sm:px-6 lg:px-8">
-				<div className="lg:flex lg:items-center lg:justify-between mt-14 lg:mt-24">
-					<div>
-						<img className="w-auto h-9 mx-auto lg:mx-0" src={Logo} alt="" />
-					</div>
+  return (
+    <footer className="border-t border-slate-200/80 bg-white/70 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-center lg:gap-8">
+            <img className="h-9 w-auto" src={Logo} alt="SocketFi" />
 
-					<ul className="flex items-center justify-center mt-8 space-x-6 sm:mt-12 sm:space-x-16 lg:mt-0">
-						<li>
-							<a
-								target="_blank"
-								rel="noopener"
-								href="https://app.socket.fi/"
-								title="dApp"
-								className="text-lg font-medium text-gray-900 transition-all duration-200 font-pj hover:text-gray-600"
-							>
-								{" "}
-								dApp{" "}
-							</a>
-						</li>
+            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm font-medium text-slate-600 lg:justify-start">
+              <li>
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href="https://app.socket.fi/"
+                  title="App"
+                  className="transition hover:text-slate-950"
+                >
+                  App
+                </a>
+              </li>
 
-						<li>
-							<a
-								target="_blank"
-								rel="noopener"
-								href="https://app.socket.fi/quests"
-								title="quests"
-								className="text-lg font-medium text-gray-900 transition-all duration-200 font-pj hover:text-gray-600"
-							>
-								{" "}
-								Quest{" "}
-							</a>
-						</li>
+              <li>
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href="https://docs.socket.fi/"
+                  title="Documentation"
+                  className="transition hover:text-slate-950"
+                >
+                  Documentation
+                </a>
+              </li>
 
-						<li>
-							<a
-								target="_blank"
-								rel="noopener"
-								href="https://docs.socket.fi/"
-								title="documentation"
-								className="text-lg font-medium text-gray-900 transition-all duration-200 font-pj hover:text-gray-600"
-							>
-								{" "}
-								Documentation{" "}
-							</a>
-						</li>
+              <li>
+                <a
+                  href="mailto:info@support.fi?subject=SocketFi%20Support%20and%20Enquiries"
+                  title="SocketFi Support and Enquiries"
+                  className="transition hover:text-slate-950"
+                >
+                  Support
+                </a>
+              </li>
+            </ul>
+          </div>
 
-						<li>
-							<a
-								href="mailto:info@support.fi?subject=SocketFi%20Support%20and%20Enquiries"
-								title="SocketFi Support and Enquiries"
-								className="text-lg font-medium text-gray-900 transition-all duration-200 font-pj hover:text-gray-600"
-							>
-								Support
-							</a>
-						</li>
-					</ul>
+          <ul className="flex items-center justify-center gap-3 lg:justify-end">
+            <li>
+              <a
+                href="https://x.com/Socket_Fi"
+                target="_blank"
+                rel="noreferrer"
+                title="SocketFi on X"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+              >
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M18.901 2H22l-6.768 7.736L23.2 22h-6.238l-4.886-6.613L6.29 22H3.19l7.24-8.274L.8 2h6.396l4.417 6.01L18.9 2Zm-1.094 18h1.717L6.267 3.896H4.425L17.807 20Z" />
+                </svg>
+              </a>
+            </li>
 
-					<ul className="flex items-center justify-center mt-8 space-x-3 sm:mt-12 lg:justify-end lg:mt-0">
-						<li>
-							<a
-								href="https://x.com/Socket_Fi"
-								target="_blank"
-								title="twitter (x)"
-								className="inline-flex items-center justify-center w-10 h-10 text-gray-900 transition-all duration-200 rounded-full hover:bg-gray-100 focus:outline-none focus:bg-gray-200 focus:ring-2 focus:ring-offset-2 focus:ring-gray-200"
-								rel="noopener"
-							>
-								<svg
-									className="w-6 h-6"
-									xmlns="http://www.w3.org/2000/svg"
-									viewBox="0 0 24 24"
-									fill="currentColor"
-								>
-									<path d="M19.633 7.997c.013.175.013.349.013.523 0 5.325-4.053 11.461-11.46 11.461-2.282 0-4.402-.661-6.186-1.809.324.037.636.05.973.05a8.07 8.07 0 0 0 5.001-1.721 4.036 4.036 0 0 1-3.767-2.793c.249.037.499.062.761.062.361 0 .724-.05 1.061-.137a4.027 4.027 0 0 1-3.23-3.953v-.05c.537.299 1.16.486 1.82.511a4.022 4.022 0 0 1-1.796-3.354c0-.748.199-1.434.548-2.032a11.457 11.457 0 0 0 8.306 4.215c-.062-.3-.1-.611-.1-.923a4.026 4.026 0 0 1 4.028-4.028c1.16 0 2.207.486 2.943 1.272a7.957 7.957 0 0 0 2.556-.973 4.02 4.02 0 0 1-1.771 2.22 8.073 8.073 0 0 0 2.319-.624 8.645 8.645 0 0 1-2.019 2.083z"></path>
-								</svg>
-							</a>
-						</li>
+            <li>
+              <a
+                href="https://t.me/SocketFi"
+                target="_blank"
+                rel="noreferrer"
+                title="SocketFi on Telegram"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+              >
+                <Send className="h-4 w-4" />
+              </a>
+            </li>
 
-						<li>
-							<a
-								href="https://t.me/SocketFi"
-								target="_blank"
-								title="telegram"
-								className="inline-flex items-center justify-center w-10 h-10 text-gray-900 transition-all duration-200 rounded-full hover:bg-gray-100 focus:outline-none focus:bg-gray-200 focus:ring-2 focus:ring-offset-2 focus:ring-gray-200"
-								rel="noopener"
-							>
-								<svg
-									className="w-6 h-6"
-									viewBox="0 0 24 24"
-									fill="none"
-									xmlns="http://www.w3.org/2000/svg"
-								>
-									<path
-										d="M23.6177 3.97579L20.0908 20.6088C19.8247 21.7827 19.1308 22.0749 18.1447 21.5219L12.7708 17.5619L10.1777 20.0558C9.89078 20.3427 9.65078 20.5827 9.09773 20.5827L9.48382 15.1097L19.4438 6.1097C19.8769 5.72361 19.3499 5.5097 18.7708 5.89578L6.45774 13.6488L1.15687 11.9897C0.0038219 11.6297 -0.0170477 10.8367 1.39687 10.2836L22.1308 2.29579C23.0908 1.93579 23.9308 2.5097 23.6177 3.97579Z"
-										fill="black"
-									/>
-								</svg>
-							</a>
-						</li>
+            <li>
+              <a
+                href="https://github.com/orgs/Socket-Fi/repositories"
+                target="_blank"
+                rel="noreferrer"
+                title="SocketFi on GitHub"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+              >
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    clipRule="evenodd"
+                    d="M12 2C6.477 2 2 6.486 2 12.02c0 4.427 2.865 8.183 6.839 9.504.5.092.682-.217.682-.483 0-.237-.009-.868-.013-1.703-2.782.605-3.369-1.342-3.369-1.342-.454-1.158-1.11-1.466-1.11-1.466-.907-.62.069-.608.069-.608 1.003.071 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.091-.647.35-1.088.636-1.338-2.22-.254-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.652 0 0 .84-.27 2.75 1.027A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.297 2.748-1.027 2.748-1.027.546 1.38.202 2.399.1 2.652.64.7 1.028 1.595 1.028 2.688 0 3.848-2.338 4.694-4.566 4.943.359.31.678.921.678 1.855 0 1.338-.012 2.419-.012 2.748 0 .268.18.58.688.482A10.025 10.025 0 0 0 22 12.02C22 6.486 17.523 2 12 2Z"
+                  />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </div>
 
-						<li>
-							<a
-								href="https://github.com/orgs/Socket-Fi/repositories"
-								target="_blank"
-								title="Github"
-								className="inline-flex items-center justify-center w-10 h-10 text-gray-900 transition-all duration-200 rounded-full hover:bg-gray-100 focus:outline-none focus:bg-gray-200 focus:ring-2 focus:ring-offset-2 focus:ring-gray-200"
-								rel="noopener"
-							>
-								<svg
-									className="w-6 h-6"
-									xmlns="http://www.w3.org/2000/svg"
-									viewBox="0 0 24 24"
-									fill="currentColor"
-								>
-									<path
-										fill-rule="evenodd"
-										clip-rule="evenodd"
-										d="M12.026 2c-5.509 0-9.974 4.465-9.974 9.974 0 4.406 2.857 8.145 6.821 9.465.499.09.679-.217.679-.481 0-.237-.008-.865-.011-1.696-2.775.602-3.361-1.338-3.361-1.338-.452-1.152-1.107-1.459-1.107-1.459-.905-.619.069-.605.069-.605 1.002.07 1.527 1.028 1.527 1.028.89 1.524 2.336 1.084 2.902.829.091-.645.351-1.085.635-1.334-2.214-.251-4.542-1.107-4.542-4.93 0-1.087.389-1.979 1.024-2.675-.101-.253-.446-1.268.099-2.64 0 0 .837-.269 2.742 1.021a9.582 9.582 0 0 1 2.496-.336 9.554 9.554 0 0 1 2.496.336c1.906-1.291 2.742-1.021 2.742-1.021.545 1.372.203 2.387.099 2.64.64.696 1.024 1.587 1.024 2.675 0 3.833-2.33 4.675-4.552 4.922.355.308.675.916.675 1.846 0 1.334-.012 2.41-.012 2.737 0 .267.178.577.687.479C19.146 20.115 22 16.379 22 11.974 22 6.465 17.535 2 12.026 2z"
-									></path>
-								</svg>
-							</a>
-						</li>
-					</ul>
-				</div>
+        <div className="mt-8 flex flex-col gap-4 border-t border-slate-200 pt-6 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
+          <p className="text-center md:text-left">
+            © 2026 SocketFi. All rights reserved.
+          </p>
 
-				<hr className="mt-10 border-gray-300" />
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:justify-end">
+            <Link
+              to="/privacy-policy"
+              className="transition hover:text-slate-900"
+            >
+              Privacy Policy
+            </Link>
 
-				<div className="mt-10 md:flex md:items-center md:justify-between">
-					<ul className="flex items-center justify-center space-x-6 md:order-2 md:justify-end">
-						<li>
-							<Link
-								to="/privacy-policy"
-								title=""
-								className="text-base font-normal text-gray-600 transition-all duration-200 font-pj hover:text-gray-900"
-							>
-								{" "}
-								Privacy Policy{" "}
-							</Link>
-						</li>
+            <Link
+              to="/terms-&-conditions"
+              className="transition hover:text-slate-900"
+            >
+              Terms &amp; Conditions
+            </Link>
 
-						<li>
-							<Link
-								to="terms-&-conditions"
-								title=""
-								className="text-base font-normal text-gray-600 transition-all duration-200 font-pj hover:text-gray-900"
-							>
-								{" "}
-								Terms & Conditions{" "}
-							</Link>
-						</li>
-					</ul>
-
-					<p className="mt-8 text-base font-normal text-center text-gray-600 md:text-left md:mt-0 md:order-1 font-pj">
-						© Copyright 2024, All Rights Reserved
-					</p>
-				</div>
-			</div>
-		</footer>
-	);
+            <a
+              href="https://docs.socket.fi/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 transition hover:text-slate-900"
+            >
+              Developer Docs
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
 }

@@ -1,33 +1,51 @@
-import React, { useState } from "react";
 import { Link } from "react-router-dom";
-
-import sorobanBanner from "../assets/sorobanBanner.png";
-import { EmojiSad } from "iconsax-react";
+import { ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="overflow-x-hidden bg-gray-100 h-screen justify-center ">
-      <section className="relative py-12 sm:py-16 lg:pt-20 xl:pb-0">
-        <div className="relative px-4 mx-auto sm:px-6 lg:px-8 max-w-7xl">
-          <div className="max-w-3xl mx-auto text-center">
-            <div className="flex flex-row mt-5 justify-center text-center items-center gap-2 ">
-              <EmojiSad size="42" color="#000000" />
-              <h1 className="text-4xl font-bold leading-tight text-gray-900 sm:text-5xl sm:leading-tight lg:text-5xl lg:leading-tight font-pj">
-                Page not found!!!
-              </h1>
-            </div>
+    <div className="min-h-screen bg-[#f6f8fc] text-slate-900 flex items-center">
+      <section className="relative w-full py-16 sm:py-20 lg:py-24">
+        {/* subtle background glow */}
+        <div className="absolute inset-0">
+          <div className="absolute left-[10%] top-[10%] h-64 w-64 rounded-full bg-indigo-200/30 blur-3xl" />
+          <div className="absolute right-[10%] bottom-[10%] h-64 w-64 rounded-full bg-sky-200/30 blur-3xl" />
+        </div>
 
-            <div className="relative inline-flex mt-10 group">
-              <div className="absolute transitiona-all duration-1000 opacity-70 -inset-px bg-gradient-to-r from-[#44BCFF] via-[#FF44EC] to-[#FF675E] rounded-xl blur-lg group-hover:opacity-100 group-hover:-inset-1 group-hover:duration-200 animate-tilt"></div>
+        <div className="relative mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 text-center">
+          {/* 404 label */}
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-400">
+            404
+          </p>
 
-              <Link
-                to="./"
-                className="relative inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all duration-200 bg-gray-900 font-pj rounded-xl "
-                role="button"
-              >
-                Return to homepage
-              </Link>
-            </div>
+          {/* heading */}
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
+            Page not found
+          </h1>
+
+          {/* description */}
+          <p className="mt-4 text-base leading-8 text-slate-600 sm:text-lg">
+            The page you’re looking for doesn’t exist or may have been moved.
+            You can return to the homepage or continue exploring SocketFi.
+          </p>
+
+          {/* CTA */}
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to homepage
+            </Link>
+
+            <a
+              href="https://app.socket.fi/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Open App
+            </a>
           </div>
         </div>
       </section>
