@@ -186,72 +186,47 @@ export default function Home() {
       const lastVisit = Number(
         localStorage.getItem("socketfi_last_visit") || 0
       );
-
       const shouldTrackVisit = now - lastVisit >= VISIT_WINDOW;
 
       if (!shouldTrackVisit) return;
 
       localStorage.setItem("socketfi_last_visit", String(now));
 
-      await fetch(`${BASE_URL}/analytics/visit`, {
-        method: "POST",
-      });
+      try {
+        await fetch(`${BASE_URL}/analytics/visit`, {
+          method: "POST",
+        });
+      } catch (err) {
+        console.error("VISIT ERROR:", err);
+      }
     }
 
-    async function fetchStats() {
+    async function run() {
       try {
-        await trackVisitIfNeeded();
+        trackVisitIfNeeded(); // 🔥 not awaited
 
         const res = await fetch(`${BASE_URL}/analytics/stats`);
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-          throw new Error(data.message || "Failed to load stats");
+          throw new Error(data.message);
         }
 
         if (!isMounted) return;
 
-        setStats({
-          visits: Number(data.data?.visits || 0),
-          users: Number(data.data?.users || 0),
-          transactions: Number(data.data?.transactions || 0),
-          transactionVolume: Number(data.data?.transactionVolume || 0),
-        });
+        setStats(data.data);
       } catch (err) {
-        console.error("ANALYTICS ERROR:", err);
+        console.error(err);
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isMounted) setLoading(false);
       }
     }
 
-    fetchStats();
+    run();
 
     return () => {
       isMounted = false;
     };
-  }, []);
-
-  useEffect(() => {
-    const VISIT_WINDOW = 10 * 60 * 1000;
-
-    const lastVisit = Number(localStorage.getItem("socketfi_last_visit") || 0);
-    const now = Date.now();
-
-    const shouldTrackVisit = now - lastVisit >= VISIT_WINDOW;
-
-    if (shouldTrackVisit) {
-      localStorage.setItem("socketfi_last_visit", String(now));
-    }
-
-    fetch(`${BASE_URL}/analytics/visit`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ trackVisit: shouldTrackVisit }),
-    }).catch(console.error);
   }, []);
 
   return (
