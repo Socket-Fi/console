@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import dashboard from "../../assets/dashboard.png";
 import {
   ArrowRight,
@@ -11,10 +12,21 @@ import {
   LockKeyhole,
   MessageCircleCode,
   ShieldCheck,
-  Sparkles,
   Wallet,
   Zap,
 } from "lucide-react";
+
+export const BASE_URL =
+  import.meta.env.VITE_ENV === "PRODUCTION"
+    ? "https://server.socket.fi"
+    : "http://localhost:3020";
+
+const DEFAULT_STATS = {
+  visits: 0,
+  users: 0,
+  transactions: 0,
+  transactionVolume: 0,
+};
 
 function cn(...classes) {
   return classes.filter(Boolean).join(" ");
@@ -85,23 +97,6 @@ function ProofCard({ label, value }) {
   );
 }
 
-{
-  /* <div className="pointer-events-none absolute left-4 top-4 hidden rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:block">
-<div className="flex items-center gap-3">
-  <div className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
-	<Zap className="h-4 w-4" />
-  </div>
-  <div>
-	<p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
-	  Gas abstraction
-	</p>
-	<p className="mt-1 text-sm font-semibold text-slate-900">
-	  Flexible fee handling built in
-	</p>
-  </div>
-</div>
-</div> */
-}
 function MiniOverlay({
   title,
   description,
@@ -135,6 +130,7 @@ function MiniOverlay({
     </div>
   );
 }
+
 function StatInline({ label, value }) {
   return (
     <div className="rounded-[22px] border border-slate-200/80 bg-white px-5 py-4 shadow-[0_10px_30px_rgba(15,23,42,0.05)]">
@@ -157,14 +153,106 @@ function Bullet({ children }) {
   );
 }
 
-export default function Home({ appStats }) {
-  const visits = appStats?.visits ?? "—";
-  const users = appStats?.users ?? "—";
-  const transactions = appStats?.transactions ?? "—";
-  const assetValue =
-    typeof appStats?.assetValue === "number"
-      ? `$${appStats.assetValue.toFixed(2)}`
-      : "—";
+export default function Home() {
+  const [stats, setStats] = useState(DEFAULT_STATS);
+  const [loading, setLoading] = useState(true);
+
+  const formattedStats = useMemo(() => {
+    const formatNumber = (value) =>
+      new Intl.NumberFormat("en-US", {
+        maximumFractionDigits: 2,
+      }).format(Number(value || 0));
+
+    return {
+      visits: formatNumber(stats.visits),
+      users: formatNumber(stats.users),
+      transactions: formatNumber(stats.transactions),
+      assetValue: `$${formatNumber(stats.transactionVolume)}`,
+    };
+  }, [stats]);
+
+  const visits = loading ? "—" : formattedStats.visits;
+  const users = loading ? "—" : formattedStats.users;
+  const transactions = loading ? "—" : formattedStats.transactions;
+  const assetValue = loading ? "—" : formattedStats.assetValue;
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function trackVisitIfNeeded() {
+      const VISIT_WINDOW = 10 * 60 * 1000;
+      const now = Date.now();
+
+      const lastVisit = Number(
+        localStorage.getItem("socketfi_last_visit") || 0
+      );
+
+      const shouldTrackVisit = now - lastVisit >= VISIT_WINDOW;
+
+      if (!shouldTrackVisit) return;
+
+      localStorage.setItem("socketfi_last_visit", String(now));
+
+      await fetch(`${BASE_URL}/analytics/visit`, {
+        method: "POST",
+      });
+    }
+
+    async function fetchStats() {
+      try {
+        await trackVisitIfNeeded();
+
+        const res = await fetch(`${BASE_URL}/analytics/stats`);
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || "Failed to load stats");
+        }
+
+        if (!isMounted) return;
+
+        setStats({
+          visits: Number(data.data?.visits || 0),
+          users: Number(data.data?.users || 0),
+          transactions: Number(data.data?.transactions || 0),
+          transactionVolume: Number(data.data?.transactionVolume || 0),
+        });
+      } catch (err) {
+        console.error("ANALYTICS ERROR:", err);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchStats();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const VISIT_WINDOW = 10 * 60 * 1000;
+
+    const lastVisit = Number(localStorage.getItem("socketfi_last_visit") || 0);
+    const now = Date.now();
+
+    const shouldTrackVisit = now - lastVisit >= VISIT_WINDOW;
+
+    if (shouldTrackVisit) {
+      localStorage.setItem("socketfi_last_visit", String(now));
+    }
+
+    fetch(`${BASE_URL}/analytics/visit`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ trackVisit: shouldTrackVisit }),
+    }).catch(console.error);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#f6f8fc] text-slate-900">
@@ -276,7 +364,7 @@ export default function Home({ appStats }) {
           <StatInline label="Site visits" value={visits} />
           <StatInline label="Users" value={users} />
           <StatInline label="Transactions" value={transactions} />
-          <StatInline label="Asset value" value={assetValue} />
+          <StatInline label="Transaction Volume" value={assetValue} />
         </div>
       </section>
 
