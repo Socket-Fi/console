@@ -203,7 +203,7 @@ export default function Home() {
 
     async function run() {
       try {
-        trackVisitIfNeeded(); // 🔥 not awaited
+        trackVisitIfNeeded();
 
         const res = await fetch(`${BASE_URL}/analytics/stats`);
         const data = await res.json();

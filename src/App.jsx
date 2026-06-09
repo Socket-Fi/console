@@ -7,16 +7,16 @@ import Footer from "./common/Footer";
 import PrivacyPolicy from "./pages/privacy-policy/PrivacyPolicy";
 import TermsAndConditions from "./pages/terms-&-conditions/TermsAndConditions";
 import ScrollToTop from "./components/ScrollToTop";
+import DevelopersPortal from "./pages/home/DevelopersPortal";
 
 function App() {
   return (
-    <div className="bg-gray-50">
+    <div className="bg-[#f6f8fc]">
       <Router>
         <ScrollToTop />
-        <Header />
+        {/* <Header /> */}
         <Routes>
-          {/* <Route path="/" element={<Home />} index /> */}
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<DevelopersPortal />} />
 
           <Route path="privacy-policy" element={<PrivacyPolicy />} />
           <Route path="terms-&-conditions" element={<TermsAndConditions />} />
@@ -24,7 +24,7 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
 
-        <Footer />
+        {/* <Footer /> */}
       </Router>
     </div>
   );
