@@ -17,9 +17,7 @@ import {
 } from "lucide-react";
 
 export const BASE_URL =
-  import.meta.env.VITE_ENV === "PRODUCTION"
-    ? "https://server.socket.fi"
-    : "http://localhost:3020";
+  import.meta?.env?.VITE_API_URL ?? "https://console-api.socket.fi/api/v1";
 
 const DEFAULT_STATS = {
   visits: 0,
