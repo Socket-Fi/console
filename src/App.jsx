@@ -1,33 +1,35 @@
-import Home from "./pages/home/Home";
-import Header from "./common/Header";
-import { Route, Routes, BrowserRouter as Router } from "react-router-dom";
-import NotFound from "./not-found/NotFound";
-import "./App.css";
-import Footer from "./common/Footer";
-import PrivacyPolicy from "./pages/privacy-policy/PrivacyPolicy";
-import TermsAndConditions from "./pages/terms-&-conditions/TermsAndConditions";
-import ScrollToTop from "./components/ScrollToTop";
-import DevelopersPortal from "./pages/home/DevelopersPortal";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import ScrollToTop from "./ScrollToTop";
+import DevelopersPortalLayout from "./pages/DevelopersPortalLayout";
+import ProjectsPage from "./pages/ProjectsPage";
+import ProjectDetailPage from "./pages/ProjectDetailPage";
+import UsagePage from "./pages/UsagePage";
+import AdvancedApiPage from "./pages/AdvancedApiPage";
+import DomainsPage from "./pages/DomainsPage";
+import SettingsPage from "./pages/SettingsPage";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsAndConditions from "./pages/TermsAndConditions";
+import NotFound from "./pages/NotFound";
 
-function App() {
+export default function App() {
   return (
-    <div className="bg-[#f6f8fc]">
-      <Router>
-        <ScrollToTop />
-        {/* <Header /> */}
-        <Routes>
-          <Route path="/" element={<DevelopersPortal />} />
+    <Router>
+      <ScrollToTop />
 
-          <Route path="privacy-policy" element={<PrivacyPolicy />} />
-          <Route path="terms-&-conditions" element={<TermsAndConditions />} />
+      <Routes>
+        <Route path="/" element={<DevelopersPortalLayout />}>
+          <Route index element={<ProjectsPage />} />
+          <Route path="projects/:projectId" element={<ProjectDetailPage />} />
+          <Route path="usage" element={<UsagePage />} />
+          {/* <Route path="api" element={<AdvancedApiPage />} /> */}
+          <Route path="domains" element={<DomainsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-
-        {/* <Footer /> */}
-      </Router>
-    </div>
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Router>
   );
 }
-
-export default App;
