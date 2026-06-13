@@ -1,7 +1,7 @@
-// export const API_BASE_URL =
-//   import.meta?.env?.VITE_API_URL ?? "https://console-api.socket.fi/api/v1";
 export const API_BASE_URL =
-  import.meta?.env?.VITE_API_URL ?? "http://localhost:4000/api/v1";
+  import.meta?.env?.VITE_API_URL ?? "https://console-api.socket.fi/api/v1";
+// export const API_BASE_URL =
+//   import.meta?.env?.VITE_API_URL ?? "http://localhost:4000/api/v1";
 
 export async function apiRequest(path, options = {}) {
   const { accessToken, body, headers, ...rest } = options;
