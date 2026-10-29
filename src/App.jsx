@@ -4,7 +4,6 @@ import DevelopersPortalLayout from "./pages/DevelopersPortalLayout";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailPage from "./pages/ProjectDetailPage";
 import UsagePage from "./pages/UsagePage";
-import AdvancedApiPage from "./pages/AdvancedApiPage";
 import DomainsPage from "./pages/DomainsPage";
 import SettingsPage from "./pages/SettingsPage";
 import PrivacyPolicy from "./pages/PrivacyPolicy";

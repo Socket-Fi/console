@@ -3,8 +3,8 @@ import Button from "../ui/Button";
 
 export default function EmptyProjects({ onCreate }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2f5be8]">
+    <div className="console-card border-dashed p-10 text-center sm:p-16">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-socket-900">
         <Plus className="h-5 w-5" />
       </div>
       <h3 className="mt-4 text-lg font-semibold text-slate-950">

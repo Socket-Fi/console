@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Wallet } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { clearSession, getStoredSession, normalizeAccount } from "../lib/auth";
@@ -11,13 +11,13 @@ import CreateProjectModal from "../components/portal/CreateProjectModal";
 
 function LoadingScreen() {
   return (
-    <div className="grid min-h-screen place-items-center bg-[#f4f6fb] px-4 text-slate-900">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2f5be8] text-white">
+    <div className="grid min-h-screen place-items-center bg-socket-cloud px-4 text-slate-900">
+      <div className="console-card p-7 text-center">
+        <div className="mx-auto flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl bg-socket-950 text-socket-mint">
           <Wallet className="h-5 w-5" />
         </div>
         <p className="mt-4 text-sm font-semibold text-slate-950">
-          Loading SocketFi portal...
+          Loading SocketFi console…
         </p>
       </div>
     </div>
@@ -27,7 +27,6 @@ function LoadingScreen() {
 export default function DevelopersPortalLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const params = useParams();
 
   const [step, setStep] = useState("loading");
   const [signupDraft, setSignupDraft] = useState(null);
@@ -42,11 +41,12 @@ export default function DevelopersPortalLayout() {
 
   const maxProjects = 5;
   const remaining = maxProjects - projects.length;
+  const selectedProjectId = location.pathname.match(/^\/projects\/([^/]+)/)?.[1];
   const selectedProject = projects.find(
-    (project) => String(project.id) === String(params.projectId)
+    (project) => String(project.id) === String(selectedProjectId)
   );
 
-  async function loadProjects(token = accessToken) {
+  const loadProjects = useCallback(async (token) => {
     if (!token) return;
 
     try {
@@ -62,7 +62,7 @@ export default function DevelopersPortalLayout() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     async function bootstrap() {
@@ -81,7 +81,6 @@ export default function DevelopersPortalLayout() {
         setAccessToken(stored.accessToken);
         setRefreshToken(stored.refreshToken);
         setStep("dashboard");
-        await loadProjects(stored.accessToken);
       } catch {
         clearSession();
         setStep("auth");
@@ -89,13 +88,13 @@ export default function DevelopersPortalLayout() {
     }
 
     bootstrap();
-  }, []);
+  }, [loadProjects]);
 
   useEffect(() => {
     if (step === "dashboard" && accessToken) {
       loadProjects(accessToken);
     }
-  }, [accessToken, step]);
+  }, [accessToken, loadProjects, step]);
 
   function handleAuthenticatedSession(session) {
     setUser(session.user);
@@ -208,8 +207,7 @@ export default function DevelopersPortalLayout() {
     navigate("/");
   }
 
-  const outletContext = useMemo(
-    () => ({
+  const outletContext = {
       user,
       accessToken,
       refreshToken,
@@ -225,18 +223,7 @@ export default function DevelopersPortalLayout() {
       regenerateSecret,
       regenerateKeys,
       reloadProjects: () => loadProjects(accessToken),
-    }),
-    [
-      accessToken,
-      refreshToken,
-      user,
-      projects,
-      loading,
-      error,
-      remaining,
-      selectedProject,
-    ]
-  );
+    };
 
   if (step === "loading") return <LoadingScreen />;
 
@@ -261,7 +248,7 @@ export default function DevelopersPortalLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] text-slate-900 lg:flex">
+    <div className="min-h-screen bg-socket-cloud text-slate-900 lg:flex">
       <Sidebar
         onLogout={logoutRequest}
         mobileMenuOpen={mobileMenuOpen}
@@ -277,7 +264,7 @@ export default function DevelopersPortalLayout() {
           setMobileMenuOpen={setMobileMenuOpen}
         />
 
-        <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
+        <div className="mx-auto max-w-[1480px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <Outlet context={outletContext} />
         </div>
       </main>

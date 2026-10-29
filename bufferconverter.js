@@ -21,3 +21,4 @@ console.log(hashtobuffer);
 
 console.log(hashtobuffer2);
 console.log(hashtobuffer3);
+/* global Buffer */

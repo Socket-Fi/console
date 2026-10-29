@@ -40,8 +40,6 @@ export default function CreateProjectModal({
         body: { name, identifier, domains, appType, description: "" },
       });
 
-      console.log("the data are", data);
-
       setCreated({
         project: data.project,
         clientSecret: data.clientSecret,
@@ -174,9 +172,9 @@ export default function CreateProjectModal({
         </div>
 
         <Field
-          label="Allowed domains"
+          label="Allowed origins"
           hint="Optional"
-          placeholder="https://contribute.fi, http://localhost:3000"
+          placeholder="https://app.example.com, http://localhost:3000"
           value={domains}
           onChange={(e) => setDomains(e.target.value)}
         />
