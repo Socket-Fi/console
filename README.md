@@ -1,5 +1,7 @@
 # SocketFi Console
 
+Canonical repository: [Socket-Fi/console](https://github.com/Socket-Fi/console).
+
 Developer console and API for SocketFi project credentials, passkey domains, managed deployment accounts and production-access requests.
 
 ## Repository layout
@@ -42,7 +44,9 @@ The API fixture suite uses an isolated loopback database and captured developmen
 
 **API:** follow [DEPLOYMENT.md](apps/api/DEPLOYMENT.md). Use `apps/api` as the Docker build context. Preserve deployed database/JWT/SMTP credentials, back up PostgreSQL and apply the additive migrations before activating the new routes. Configure the shared core-API control-plane key and separate console approval key. `LOCAL_SANDBOX` and `LOCAL_EMAIL_CAPTURE` must both be false in production. Local mail viewer ports are never production email services.
 
-The previous frontend repository was renamed to `TinkerPal/socketfi-console`, preserving its history. The old `TinkerPal/socketfi-dev-portal-server` remains available with the matching backend release for the existing VPS checkout. Future coordinated console releases belong here; switching the VPS checkout to this monorepo is a separate deployment step.
+This repository contains the complete frontend history and the combined console release previously published at `TinkerPal/socketfi-console`. Future coordinated releases belong in `Socket-Fi/console`. The previous repositories remain available; `TinkerPal/socketfi-dev-portal-server` has the matching backend release for the existing VPS checkout.
+
+Reconnect the existing Vercel project to `Socket-Fi/console` to deploy future commits from this repository, keeping its custom domain and environment settings. Pushing this repository does not automatically change an existing Vercel Git integration or VPS checkout. Switching the VPS to `apps/api` is a separate deployment step.
 
 Before switching the core API's project authority to a hosted console, reconcile projects created only in a local database. Moving source code does not migrate project credentials, tenants or sponsor identities.
 

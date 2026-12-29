@@ -62,6 +62,6 @@ Test an authorized TESTNET project end to end; do not use PUBLIC transactions as
 a deployment smoke test.
 
 The matching frontend and backend are also maintained together in
-`TinkerPal/socketfi-console`, under `apps/web` and `apps/api`. This standalone
+`Socket-Fi/console`, under `apps/web` and `apps/api`. This standalone
 backend repository is retained for the existing VPS checkout during migration.
 Future releases should deploy the canonical monorepo's `apps/api` directory.
