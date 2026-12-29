@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: socketfi-dev-portal-server-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: socketfi
+      POSTGRES_PASSWORD: socketfi_password
+      POSTGRES_DB: socketfi_dev_portal
+    ports:
+      - "5434:5432"
+    volumes:
+      - socketfi_dev_portal_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U socketfi -d socketfi_dev_portal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: socketfi-dev-portal-server
+    restart: unless-stopped
+    ports:
+      - "6060:6060"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://socketfi:socketfi_password@postgres:5432/socketfi_dev_portal?schema=public"
+      JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET:-replace-this-in-production}"
+      JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET:-replace-this-in-production}"
+      JWT_ACCESS_EXPIRES_IN: "15m"
+      JWT_REFRESH_EXPIRES_IN: "30d"
+      CORS_ORIGIN: "http://localhost:5173,http://localhost:3000,https://console.socket.fi,https://www.console.socket.fi"
+      OTP_EXPIRES_IN: "5m"
+      LOCAL_SANDBOX: "false"
+      LOCAL_EMAIL_CAPTURE: "false"
+      TRUST_PROXY_HOPS: "${TRUST_PROXY_HOPS:-0}"
+      CONSOLE_NETWORKS: "${CONSOLE_NETWORKS:-BOTH}"
+      PAYMASTER_PROVISIONING_ENABLED: "${PAYMASTER_PROVISIONING_ENABLED:-true}"
+      SOCKETFI_PAYMASTER_API_URL: "${SOCKETFI_PAYMASTER_API_URL:-https://api.socket.fi}"
+      SOCKETFI_TENANT_API_URL: "${SOCKETFI_TENANT_API_URL:-https://api.socket.fi}"
+      SOCKETFI_PROJECT_CONTROL_PLANE_KEY: "${SOCKETFI_PROJECT_CONTROL_PLANE_KEY:?Configure the shared core API service key}"
+      SOCKETFI_CONSOLE_ADMIN_API_KEY: "${SOCKETFI_CONSOLE_ADMIN_API_KEY:?Configure the separate console approval key}"
+      SMTP_HOST: "${SMTP_HOST}"
+      SMTP_PORT: "${SMTP_PORT:-465}"
+      SMTP_USER: "${SMTP_USER}"
+      SMTP_PASS: "${SMTP_PASS}"
+      SMTP_FROM: "${SMTP_FROM}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  socketfi_dev_portal_pg:

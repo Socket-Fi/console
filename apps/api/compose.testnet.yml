@@ -1,0 +1,16 @@
+name: socketfi-console-testnet
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["mongod", "--replSet", "socketfi-tenant-testnet", "--bind_ip_all", "--port", "27829"]
+    ports:
+      - "127.0.0.1:27829:27829"
+    volumes:
+      - tenant-testnet:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27829", "--quiet", "--eval", "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+volumes:
+  tenant-testnet:

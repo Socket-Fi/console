@@ -1,104 +1,51 @@
-# SocketFi
+# SocketFi Console
 
-SocketFi is a smart wallet platform built on Soroban (Stellar), enabling seamless Web3 interactions through smart accounts, social intent transactions, and flexible fee handling.
+Developer console and API for SocketFi project credentials, passkey domains, managed deployment accounts and production-access requests.
 
-It provides users and developers with a unified interface to manage assets, approve transactions, and interact with decentralized applications in a more intuitive and secure way.
+## Repository layout
 
----
+| Directory | Service |
+| --- | --- |
+| `apps/web` | React/Vite console; deploy to Vercel |
+| `apps/api` | Express/Prisma API; deploy separately with PostgreSQL and SMTP |
 
-## 🔗 Links
+Each app has its own package lock and deployment lifecycle. Node.js 24 is used for frontend builds; the API Dockerfile uses Node.js 22.
 
-- 🌐 Website: https://socket.fi
-- 🚀 App: https://app.socket.fi
-- 📘 Documentation: https://docs.socket.fi
+## Development
 
----
+```sh
+npm ci --prefix apps/web
+npm ci --prefix apps/api
+npm run prisma:generate --prefix apps/api
+```
 
-## 🚀 Overview
+For an isolated local sandbox, follow [API local development](apps/api/LOCAL_DEVELOPMENT.md). For real TESTNET integration, follow the TESTNET section there and supply the core API directory explicitly with `--api-dir`; BLS and factory configuration are separate services.
 
-SocketFi introduces a product-first approach to smart wallets by combining:
+Configure `apps/web/.env.local` with the public `VITE_API_URL`. Backend configuration belongs only in `apps/api/.env` or the server secret store; see [API deployment](apps/api/DEPLOYMENT.md). Never commit either file.
 
-- Smart contract wallet accounts
-- Social intent transaction flows
-- Flexible gas abstraction
-- Unified dApp access
+```sh
+npm run dev:web
+```
 
-The platform is designed to move beyond traditional wallet interactions and provide a more connected, user-friendly Web3 experience.
+## Validation
 
----
+```sh
+npm run check:web
+npm run check:api
+```
 
-## ✨ Key Features
+The API fixture suite uses an isolated loopback database and captured development email. It does not certify production SMTP delivery, live contract deployment, or funding.
 
-### 🔐 Smart Wallet Accounts
+## Deployment
 
-- Contract-based wallets with enhanced capabilities
-- Secure transaction execution and approval flows
+**Web:** connect this repository to Vercel, keep Root Directory `.` and select Node.js 24. Root `vercel.json` installs/builds `apps/web` and publishes `apps/web/dist`. The default public API is `https://console-api.socket.fi/api/v1`.
 
-### ⚡ Gas Abstraction
+**API:** follow [DEPLOYMENT.md](apps/api/DEPLOYMENT.md). Use `apps/api` as the Docker build context. Preserve deployed database/JWT/SMTP credentials, back up PostgreSQL and apply the additive migrations before activating the new routes. Configure the shared core-API control-plane key and separate console approval key. `LOCAL_SANDBOX` and `LOCAL_EMAIL_CAPTURE` must both be false in production. Local mail viewer ports are never production email services.
 
-- Flexible fee handling
-- Designed to reduce friction in user transactions
+The previous frontend repository was renamed to `TinkerPal/socketfi-console`, preserving its history. The old `TinkerPal/socketfi-dev-portal-server` remains available with the matching backend release for the existing VPS checkout. Future coordinated console releases belong here; switching the VPS checkout to this monorepo is a separate deployment step.
 
-### 💬 Social Intent Transactions
+Before switching the core API's project authority to a hosted console, reconcile projects created only in a local database. Moving source code does not migrate project credentials, tenants or sponsor identities.
 
-- Trigger transactions from social interactions
-- Review and approve before execution
+## Authentication
 
-### 🌐 Unified dApp Access
-
-- Connect and interact with multiple applications from one interface
-- Avoid fragmented wallet experiences
-
-### 🧩 Extensible Infrastructure
-
-- Designed as a wallet layer for broader ecosystem integration
-- Supports evolving product and developer use cases
-
----
-
-## 🧠 How It Works
-
-1. **Create or connect a wallet**  
-   Users onboard into a smart contract wallet experience.
-
-2. **Initiate or receive intent**  
-   Transactions can originate from direct actions, dApps, or social flows.
-
-3. **Review and approve**  
-   Users verify transaction details before execution.
-
-4. **Execute on-chain**  
-   Approved transactions are processed securely via the blockchain.
-
----
-
-## 🏗️ Tech Stack
-
-- **Frontend:** React + TailwindCSS
-- **Blockchain:** Soroban (Stellar)
-- **Authentication:** Passkeys
-- **Signing:** BLS-based multi-node signature aggregation
-- **Storage:** IndexedDB (client-side)
-
----
-
-## 🔐 Security
-
-- No direct access to user private keys
-- Passkey-based authentication for all actions
-- Multi-node signature aggregation for transaction execution
-- Optional social recovery with verification controls
-
----
-
-## 🌍 Ecosystem Focus
-
-SocketFi is designed not only as a wallet, but as a **smart wallet infrastructure layer** that:
-
-- Enables better onboarding for users
-- Improves interaction patterns across dApps
-- Supports flexible transaction and fee models
-- Expands access to Web3 for social-native users
-
----
-# socketfi-dev-portal-web
+Email OTP establishes a console session, with short-lived access tokens and rotating refresh tokens. The default lifetimes are 15 minutes and 30 days. Refresh/logout handling and environment isolation are tested. Console login grants project-management access; it never substitutes for a wallet owner's on-chain transaction authorization.

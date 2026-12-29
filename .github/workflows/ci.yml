@@ -1,0 +1,49 @@
+name: Console
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint && npm test && npm run build
+      - run: npm audit --omit=dev
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://fixture:fixture@127.0.0.1:5432/socketfi_console_local_ci
+      JWT_ACCESS_SECRET: test-only-access-fixture-not-a-deployment-secret
+      JWT_REFRESH_SECRET: test-only-refresh-fixture-not-a-deployment-secret
+      PAYMASTER_PROVISIONING_ENABLED: "false"
+      DOTENV_CONFIG_PATH: /tmp/no-console-env
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run typecheck && npm run lint && npm run build
+      - run: node --test test/tenant-project-auth.test.mjs test/local-development-policy.test.mjs test/http-boundaries.test.mjs
+      - run: npm audit --omit=dev

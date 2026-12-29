@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ProjectStatus {
+  LIVE
+  DISABLED
+  ARCHIVED
+}
+
+enum AppType {
+  REACT
+  REACT_NATIVE
+}
+
+enum ApiCredentialStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum AuditAction {
+  ACCOUNT_CREATED
+  LOGIN
+  REFRESH_TOKEN_ROTATED
+  LOGOUT
+  PROJECT_CREATED
+  PROJECT_UPDATED
+  PROJECT_ARCHIVED
+  SECRET_ROTATED
+  KEYS_ROTATED
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  status       AccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  lastLoginAt      DateTime? @map("last_login_at")
+  onboardingComplete Boolean  @default(false) @map("onboarding_complete")
+
+  profile       AccountProfile?
+  projects      Project[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+
+  @@map("accounts")
+}
+
+model AccountProfile {
+  id          String   @id @default(cuid())
+  accountId   String   @unique @map("account_id")
+  fullName    String?  @map("full_name")
+  companyName String?  @map("company_name")
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("account_profiles")
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  accountId   String        @map("account_id")
+  name        String
+  identifier  String
+  appType     AppType       @default(REACT) @map("app_type")
+  status      ProjectStatus @default(LIVE)
+  tenantNetworks String[] @default(["TESTNET"]) @map("tenant_networks")
+  description String?
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  archivedAt  DateTime?     @map("archived_at")
+
+  account     Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  domains     ProjectDomain[]
+  credentials ApiCredential[]
+  tenants     ProjectTenant[]
+  productionRequest ProductionRequest?
+
+  @@unique([accountId, identifier])
+  @@index([accountId])
+  @@index([identifier])
+  @@map("projects")
+  paymaster   String?
+}
+
+model ProjectTenant {
+  id          String   @id @default(cuid())
+  projectId   String   @map("project_id")
+  network     String
+  clientId    String   @map("client_id")
+  tenantId    String?  @map("tenant_id")
+  config      Json
+  state       Json?
+  revision    Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  @@unique([projectId, network])
+  @@map("project_tenants")
+}
+
+model ProductionRequest {
+  id          String   @id @default(cuid())
+  projectId   String   @unique @map("project_id")
+  status      String   @default("pending")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  @@map("production_requests")
+}
+
+model ProjectDomain {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  domain    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, domain])
+  @@index([projectId])
+  @@map("project_domains")
+}
+
+model ApiCredential {
+  id             String              @id @default(cuid())
+  projectId      String              @map("project_id")
+  clientId       String              @unique @map("client_id")
+  secretHash     String              @map("secret_hash")
+  secretLast4    String              @map("secret_last_4")
+  status         ApiCredentialStatus @default(ACTIVE)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  revokedAt      DateTime?           @map("revoked_at")
+  lastUsedAt     DateTime?           @map("last_used_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([clientId])
+  @@map("api_credentials")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  accountId String   @map("account_id")
+  tokenHash String   @unique @map("token_hash")
+  userAgent String?  @map("user_agent")
+  ipAddress String?  @map("ip_address")
+  expiresAt DateTime @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id        String      @id @default(cuid())
+  accountId String?     @map("account_id")
+  action    AuditAction
+  metadata  Json?
+  ipAddress String?     @map("ip_address")
+  userAgent String?     @map("user_agent")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([accountId])
+  @@index([action])
+  @@map("audit_logs")
+  paymaster String?
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String   @map("code_hash")
+  attempts  Int      @default(0)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@map("otp_codes")
+}
