@@ -356,6 +356,7 @@ export function serializeProject(project: ProjectWithRelations) {
     identifier: project.identifier,
     appType: fromDbAppType(project.appType),
     status: project.status.toLowerCase(),
+    networks: project.tenantNetworks,
     description: project.description ?? "",
     domains: project.domains.map((d: ProjectDomain) => d.domain).join(", "),
     domainList: project.domains.map((d: ProjectDomain) => d.domain),

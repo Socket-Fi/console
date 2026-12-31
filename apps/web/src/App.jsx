@@ -3,6 +3,7 @@ import ScrollToTop from "./ScrollToTop";
 import DevelopersPortalLayout from "./pages/DevelopersPortalLayout";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailPage from "./pages/ProjectDetailPage";
+import BillingPage from "./pages/BillingPage";
 import UsagePage from "./pages/UsagePage";
 import DomainsPage from "./pages/TenantDomainsPage";
 import EnvironmentBanner from "./components/portal/EnvironmentBanner";
@@ -22,6 +23,7 @@ export default function App() {
           <Route index element={<ProjectsPage />} />
           <Route path="projects/:projectId" element={<ProjectDetailPage />} />
           <Route path="usage" element={<UsagePage />} />
+          <Route path="billing" element={<BillingPage />} />
           {/* <Route path="api" element={<AdvancedApiPage />} /> */}
           <Route path="domains" element={<DomainsPage />} />
           <Route path="settings" element={<SettingsPage />} />

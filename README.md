@@ -53,3 +53,8 @@ Before switching the core API's project authority to a hosted console, reconcile
 ## Authentication
 
 Email OTP establishes a console session, with short-lived access tokens and rotating refresh tokens. The default lifetimes are 15 minutes and 30 days. Refresh/logout handling and environment isolation are tested. Console login grants project-management access; it never substitutes for a wallet owner's on-chain transaction authorization.
+
+## Project configuration and analytics
+
+See [project analytics and domain configuration](docs/project-analytics.md) for
+navigation, origin-policy boundaries, metric definitions and API rollout order.
