@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
+import { createProductionDomainState, checkProductionDomain } from "./production-domain.service.js";
 import { Prisma, ProjectTenant } from "@prisma/client";
 import { prisma } from "../config/prisma.js";
 import { env, enabledNetworks } from "../config/env.js";
@@ -40,10 +41,19 @@ const stateSchema = z.object({
   config: policySchema, revision: z.number().int().nonnegative(),
   dns: z.object({ name: z.string(), value: z.string(), expiresAt: z.number() }).optional(),
   transactionHash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
+  factory: z.string().regex(/^C[A-Z2-7]{55}$/).optional(),
+  onChain: z.object({ version: z.number().int().positive(), revision: z.string().regex(/^[0-9]+$/) }).passthrough().nullable().optional(),
+  change: z.object({
+    action: z.enum(["policy", "authority", "active"]),
+    status: z.enum(["pending_domain", "verified", "requested", "prepared", "submitted", "confirmed", "failed", "cancelled"]),
+    config: policySchema.optional(),
+    dns: z.object({ name: z.string(), value: z.string(), expiresAt: z.number() }).optional(),
+    transactionHash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
+  }).nullable().optional(),
 }).passthrough();
 type State = z.infer<typeof stateSchema>;
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
-const actionMap = { verify: "verify-domain", activate: "register-testnet", refresh: "refresh", retry: "retry" } as const;
+const actionMap = { verify: "verify-domain", activate: "register-testnet", refresh: "refresh", retry: "retry", "verify-policy": "verify-policy", "request-reactivation": "request-reactivation" } as const;
 
 async function projectFor(accountId: string, projectId: string) {
   const project = await prisma.project.findFirst({ where: { id: projectId, accountId, status: "LIVE" }, include: {
@@ -77,7 +87,7 @@ async function core(clientId: string, suffix: string, body?: unknown): Promise<S
 
 function view(row: ProjectTenant, stale = false) {
   return { id: row.id, network: row.network, config: row.config, state: row.state,
-    updatedAt: row.updatedAt, stale, sandbox: env.LOCAL_SANDBOX };
+    updatedAt: row.updatedAt, revision: row.revision, stale, sandbox: env.LOCAL_SANDBOX };
 }
 function sandboxState(row: ProjectTenant, action: string): State {
   if (!env.LOCAL_SANDBOX) throw forbidden();
@@ -103,11 +113,22 @@ function sandboxState(row: ProjectTenant, action: string): State {
   }
   return state;
 }
+const samePolicy = (left: z.infer<typeof policySchema>, right: z.infer<typeof policySchema>) =>
+  JSON.stringify({ ...left, origins: [...left.origins].sort() }) === JSON.stringify({ ...right, origins: [...right.origins].sort() });
 async function saveState(row: ProjectTenant, state: State) {
   if (state.network !== row.network || (row.tenantId && state.id !== row.tenantId)) throw new ApiError(502, "tenant_mismatch", "The domain response belongs to another setup.");
   const current = policySchema.parse(row.config);
-  if (JSON.stringify({ ...state.config, origins: [...state.config.origins].sort() }) !== JSON.stringify({ ...current, origins: [...current.origins].sort() })) throw new ApiError(409, "policy_changed", "The domain policy changed. Contact SocketFi to reconcile its configuration.");
-  const result = await prisma.projectTenant.updateMany({ where: { id: row.id, revision: row.revision }, data: { tenantId: state.id, state: json(state), revision: { increment: 1 } } });
+  const previous = stateSchema.safeParse(row.state);
+  if (previous.success && (state.revision < previous.data.revision || (previous.data.factory && state.factory !== previous.data.factory))) throw new ApiError(409, "policy_changed", "The domain response is outdated or belongs to a different factory. Refresh its status.");
+  if (state.config.network !== row.network || (state.change?.config && state.change.config.network !== row.network)) throw new ApiError(502, "tenant_mismatch", "The domain response belongs to another network.");
+  if (!samePolicy(state.config, current)) {
+    const prior = previous.success ? previous.data : null;
+    const confirmed = state.change?.action === "policy" && state.change.status === "confirmed" && state.change.config && samePolicy(state.change.config, state.config);
+    const advanced = state.onChain && prior?.onChain && state.onChain.version > prior.onChain.version && BigInt(state.onChain.revision) > BigInt(prior.onChain.revision);
+    const matchesPending = !prior?.change?.config || ["confirmed", "failed", "cancelled"].includes(prior.change.status) || samePolicy(prior.change.config, state.config);
+    if (!confirmed || !advanced || !matchesPending) throw new ApiError(409, "policy_changed", "The new domain has not been confirmed. Refresh its status before continuing.");
+  }
+  const result = await prisma.projectTenant.updateMany({ where: { id: row.id, revision: row.revision }, data: { tenantId: state.id, config: json(state.config), state: json(state), revision: { increment: 1 } } });
   if (result.count !== 1) throw conflict("The setup changed. Refresh its status.");
   return view(await prisma.projectTenant.findUniqueOrThrow({ where: { id: row.id } }));
 }
@@ -119,7 +140,7 @@ export async function listTenants(accountId: string, projectId: string) {
     productionRequest: project.productionRequest ? { status: project.productionRequest.status, createdAt: project.productionRequest.createdAt } : null,
     tenants: rows.map(row => view(row, !env.LOCAL_SANDBOX)) };
 }
-export async function requestTenant(accountId: string, projectId: string, input: unknown) {
+function parsePolicy(input: unknown) {
   const parsed = policySchema.safeParse(input);
   if (!parsed.success) {
     const field = String(parsed.error.issues[0]?.path[0] || "");
@@ -144,8 +165,48 @@ export async function requestTenant(accountId: string, projectId: string, input:
     }));
     throw badRequest(message, { fieldErrors });
   }
-  if (!enabledNetworks.includes(parsed.data.network)) throw forbidden("This console does not submit to that network.");
-  const config = { ...parsed.data, origins: [...parsed.data.origins].sort() };
+  return { ...parsed.data, origins: [...parsed.data.origins].sort() };
+}
+export function isProductionDraft(state: unknown): boolean {
+  return typeof state === "object" && state !== null && "status" in state && state.status === "draft";
+}
+export async function saveProductionDraft(accountId: string, projectId: string, input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("Enter a Mainnet domain configuration.");
+  const { expectedRevision, ...body } = input as Record<string, unknown>;
+  if (!Number.isSafeInteger(expectedRevision) || Number(expectedRevision) < 0) throw badRequest("Refresh the draft before saving.");
+  const config = parsePolicy(body);
+  if (config.network !== "PUBLIC") throw badRequest("This draft is for Mainnet only.");
+  await projectFor(accountId, projectId);
+  const row = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} AND account_id = ${accountId} FOR UPDATE`;
+    const project = await tx.project.findFirst({ where: { id: projectId, accountId, status: "LIVE" }, include: { credentials: { where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" }, take: 1 } } });
+    if (!project?.credentials[0]) throw notFound();
+    const existing = await tx.projectTenant.findUnique({ where: { projectId_network: { projectId, network: "PUBLIC" } } });
+    if (existing) {
+      if (existing.tenantId || !isProductionDraft(existing.state)) throw conflict("Mainnet verification has already started. Resume that setup instead.");
+      if (existing.revision !== expectedRevision || existing.clientId !== project.credentials[0].clientId) throw conflict("This draft changed. Refresh it before saving.");
+      return tx.projectTenant.update({ where: { id: existing.id }, data: { config: json(config), state: json(createProductionDomainState(projectId, project.credentials[0].clientId, config)), revision: { increment: 1 } } });
+    }
+    if (expectedRevision !== 0) throw conflict("Refresh the project before saving.");
+    return tx.projectTenant.create({ data: { projectId, network: "PUBLIC", clientId: project.credentials[0].clientId, config: json(config), state: json(createProductionDomainState(projectId, project.credentials[0].clientId, config)) } });
+  });
+  // Drafts are console records only. No core API, registrar, RPC or network grant.
+  return view(row);
+}
+export async function verifyProductionDomain(accountId: string, projectId: string, resolveTxt?: (name: string) => Promise<string[][]>) {
+  const project = await projectFor(accountId, projectId);
+  const row = await prisma.projectTenant.findFirst({ where: { projectId, network: "PUBLIC" } });
+  if (!row || !isProductionDraft(row.state) || row.tenantId) throw conflict("Open the current Mainnet setup to continue.");
+  if (!project.credentials[0] || row.clientId !== project.credentials[0].clientId) throw conflict("Project credentials changed. Refresh the configuration.");
+  const config = policySchema.parse(row.config);
+  const verified = await checkProductionDomain(row.state, config.rpId, resolveTxt);
+  const updated = await prisma.projectTenant.updateMany({ where: { id: row.id, revision: row.revision, clientId: row.clientId }, data: { state: json({ status: "draft", domainVerification: verified }), revision: { increment: 1 } } });
+  if (updated.count !== 1) throw conflict("The configuration changed during verification. Refresh and verify its current record.");
+  return view(await prisma.projectTenant.findUniqueOrThrow({ where: { id: row.id } }));
+}
+export async function requestTenant(accountId: string, projectId: string, input: unknown) {
+  const config = parsePolicy(input);
+  if (!enabledNetworks.includes(config.network)) throw forbidden("This console does not submit to that network.");
   await projectFor(accountId, projectId);
   const row = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
@@ -155,6 +216,10 @@ export async function requestTenant(accountId: string, projectId: string, input:
     const existing = await tx.projectTenant.findUnique({ where: { projectId_network: { projectId, network: config.network } } });
     if (existing) {
       if (JSON.stringify(policySchema.parse(existing.config)) !== JSON.stringify(config)) throw conflict("A different setup already exists on this network. Resume the existing setup.");
+      if (isProductionDraft(existing.state)) {
+        if (existing.clientId !== project.credentials[0].clientId) throw conflict("Project credentials changed. Refresh the configuration.");
+        return tx.projectTenant.update({ where: { id: existing.id }, data: { state: Prisma.JsonNull, revision: { increment: 1 } } });
+      }
       return existing;
     }
     return tx.projectTenant.create({ data: { projectId, network: config.network, clientId: project.credentials[0].clientId, config: json(config) } });
@@ -162,21 +227,40 @@ export async function requestTenant(accountId: string, projectId: string, input:
   const state = env.LOCAL_SANDBOX ? sandboxState(row, "request") : await core(row.clientId, "requests", config);
   return saveState(row, state);
 }
-export async function tenantAction(accountId: string, projectId: string, id: string, action: string) {
+export async function updateTenantPolicy(accountId: string, projectId: string, id: string, input: unknown) {
+  const project = await projectFor(accountId, projectId);
+  const row = await prisma.projectTenant.findFirst({ where: { id, projectId } });
+  if (!row) throw notFound();
+  if (!enabledNetworks.includes(row.network) || !project.tenantNetworks.includes(row.network)) throw forbidden("Access to this network is not enabled.");
+  if (env.LOCAL_SANDBOX) throw conflict("Domain revisions require a connected factory.");
+  const parsed = z.object({ expectedRevision: z.number().int().nonnegative(), config: policySchema }).strict().safeParse(input);
+  if (!parsed.success) { if (input && typeof input === "object" && "config" in input) parsePolicy(input.config); throw badRequest("Refresh the domain configuration before saving."); }
+  if (parsed.data.expectedRevision !== row.revision || !row.tenantId) throw conflict("The setup changed. Refresh its status before updating.");
+  const state = stateSchema.safeParse(row.state), config = parsePolicy(parsed.data.config), active = policySchema.parse(row.config);
+  if (!state.success || !["active", "suspended"].includes(state.data.status)) throw conflict("Finish the current registration before updating its domain.");
+  if (config.network !== row.network || config.authority !== active.authority) throw conflict("A domain update cannot change its network or deployment authority.");
+  if (samePolicy(config, active)) throw conflict("Enter a different domain or origin to create a new policy version.");
+  return saveState(row, await core(row.clientId, `tenants/${row.tenantId}/policy`, { config, expectedRevision: state.data.revision }));
+}
+export async function tenantAction(accountId: string, projectId: string, id: string, action: string, input: unknown = {}) {
   const project = await projectFor(accountId, projectId);
   const row = await prisma.projectTenant.findFirst({ where: { id, projectId } });
   if (!row) throw notFound();
   if (!enabledNetworks.includes(row.network)) throw forbidden("This console does not submit to that network.");
   if (!project.tenantNetworks.includes(row.network)) throw forbidden("Access to this network is not enabled.");
+  if (["verify-policy", "request-reactivation"].includes(action)) {
+    const intent = z.object({ expectedRevision: z.number().int().nonnegative() }).strict().safeParse(input);
+    if (!intent.success || intent.data.expectedRevision !== row.revision) throw conflict("The domain update changed. Refresh and review it before continuing.");
+  }
   if (action === "resume") return requestTenant(accountId, projectId, row.config);
   if (!Object.prototype.hasOwnProperty.call(actionMap, action) && !(env.LOCAL_SANDBOX && action === "simulate-approval")) throw notFound();
   if (!row.tenantId) throw conflict("Resume setup before continuing.");
-  const state = env.LOCAL_SANDBOX ? sandboxState(row, action) : await core(row.clientId, `tenants/${row.tenantId}/${actionMap[action as keyof typeof actionMap]}`, {});
+  const state = env.LOCAL_SANDBOX ? sandboxState(row, action) : await core(row.clientId, `tenants/${row.tenantId}/${actionMap[action as keyof typeof actionMap]}`, ["verify-policy", "request-reactivation"].includes(action) ? { expectedRevision: stateSchema.parse(row.state).revision } : {});
   return saveState(row, state);
 }
 export async function requestProduction(accountId: string, projectId: string, simulate = false) {
   await projectFor(accountId, projectId);
-  if (!enabledNetworks.includes("PUBLIC")) throw forbidden("Production access requests are unavailable in this Testnet console.");
+  if (simulate && !enabledNetworks.includes("PUBLIC")) throw forbidden("Production simulation is unavailable on this console.");
   if (simulate && !env.LOCAL_SANDBOX) throw notFound();
   await prisma.$transaction(async tx => {
     await tx.productionRequest.upsert({ where: { projectId }, create: { projectId, status: simulate ? "approved" : "pending" }, update: simulate ? { status: "approved" } : {} });

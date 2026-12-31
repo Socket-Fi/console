@@ -265,7 +265,7 @@ export default function DevelopersPortalLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-socket-cloud text-slate-900 lg:flex">
+    <div style={{ minHeight: "calc(100dvh - var(--console-banner-height, 0px))" }} className="bg-socket-cloud text-slate-900 lg:flex">
       <a href="#console-main" className="sr-only fixed left-4 top-4 z-[80] rounded-lg bg-white px-4 py-3 text-sm font-semibold shadow focus:not-sr-only">Skip to content</a>
       <Sidebar
         onLogout={logoutRequest}

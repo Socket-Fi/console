@@ -17,3 +17,11 @@ test("direct console rejects malformed/oversized JSON and does not trust forward
   assert.equal(oversized.status, 413);
   assert.equal((await oversized.json()).error.code, "invalid_request");
 });
+
+
+test("analytics rejects unauthenticated callers before database or core access", async t => {
+  const server = createApp().listen(0, "127.0.0.1");
+  await once(server, "listening"); t.after(() => new Promise(resolve => server.close(resolve)));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/projects/foreign/analytics?network=TESTNET&days=7`);
+  assert.equal(response.status, 401);
+});

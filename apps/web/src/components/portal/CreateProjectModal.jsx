@@ -43,7 +43,7 @@ export default function CreateProjectModal({ onClose, onCreate, accessToken, onC
         <div className="mt-3 rounded-xl bg-slate-50 px-4 py-3"><p className="text-xs font-medium text-slate-500">Project identifier</p><p className="mt-1 break-all font-mono text-sm text-slate-800" aria-live="polite">{name.trim() ? identifierPreview(name) : "Generated from your project name"}</p><p className="mt-2 text-xs leading-5 text-slate-500">Assigned automatically. A number is added if the identifier is already used in your workspace.</p></div>
       </div>
 
-      <p className="text-xs leading-5 text-slate-500">Configure website origins and a custom passkey domain after creating the project.</p>
+      <p className="text-xs leading-5 text-slate-500">Next, configure your app origins and passkey sign-in domain.</p>
       <div className="flex justify-end gap-3 border-t border-slate-100 pt-5"><Button variant="secondary" disabled={loading} onClick={onClose}>Cancel</Button>{uncertain ? <Button onClick={onCheckProjects}>Check projects</Button> : <Button type="submit" loading={loading} disabled={!name.trim()}>{loading ? "Creating project…" : "Create project"}</Button>}</div>
     </form>
   </ModalShell>;
