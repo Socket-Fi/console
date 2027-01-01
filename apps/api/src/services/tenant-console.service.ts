@@ -45,7 +45,8 @@ const stateSchema = z.object({
   onChain: z.object({ version: z.number().int().positive(), revision: z.string().regex(/^[0-9]+$/) }).passthrough().nullable().optional(),
   change: z.object({
     action: z.enum(["policy", "authority", "active"]),
-    status: z.enum(["pending_domain", "verified", "requested", "prepared", "submitted", "confirmed", "failed", "cancelled"]),
+    status: z.enum(["pending_domain", "verified", "requested", "preparing", "prepared", "submitted", "confirmed", "failed", "cancelled"]),
+    selfService: z.boolean().optional(),
     config: policySchema.optional(),
     dns: z.object({ name: z.string(), value: z.string(), expiresAt: z.number() }).optional(),
     transactionHash: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),

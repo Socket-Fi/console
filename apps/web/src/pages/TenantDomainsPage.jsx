@@ -105,6 +105,13 @@ export default function TenantDomainsPage({ embeddedProjectId, embeddedNetwork, 
       if (name === "update-policy") setEditingPolicy(false);
       const current = result?.state || next?.tenants.find(item => item.network === network)?.state;
       if (["update-policy", "verify-policy", "request-reactivation"].includes(name)) {
+        if (network === "TESTNET" && current?.change?.selfService) {
+          const submitted = current.change.status === "submitted", confirmed = current.change.status === "confirmed";
+          const preparing = current.change.status === "preparing";
+          setNotice({ tone: confirmed ? undefined : "info", title: confirmed ? "Domain update confirmed" : submitted ? "Domain update submitted" : preparing ? "Preparing domain update" : "Testnet update ready",
+            message: confirmed ? "The new domain policy is confirmed for future wallets." : submitted ? "We’ll check for network confirmation. No manual approval is needed." : preparing ? "The update is being prepared. Continue update can safely resume it." : "Review the domain and origins, then activate the update. No manual approval is needed." });
+          return;
+        }
         setNotice({ tone: "info", title: name === "update-policy" ? "Domain update saved" : name === "verify-policy" ? "New domain verified" : "Reactivation requested",
           message: name === "update-policy" ? "Complete verification below. Your current domain remains active." : name === "verify-policy" ? "Request reactivation to register the new policy version." : "SocketFi must authorize this policy revision. The current domain stays active until confirmation." });
         return;

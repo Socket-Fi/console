@@ -25,7 +25,7 @@ await context.route('**/*',async route=>{
   if(match){const row=tenants[match[1]],action=match[2];
    if(action==='policy'){const body=route.request().postDataJSON();assert.equal(body.expectedRevision,row.revision);assert.equal(body.config.network,row.network);assert.equal(body.config.authority,project.paymaster);row.state.change={action:'policy',status:'pending_domain',config:body.config,dns:{name:'_socketfi.'+body.config.rpId,value:'socketfi-fixture-verification',expiresAt:Date.now()+86400000}};}
    else if(action==='verify-policy'){assert.equal(route.request().postDataJSON().expectedRevision,row.revision);if(dnsFail)return json(route,'The required DNS TXT record was not found.',409);row.state.change={...row.state.change,status:'verified',dns:undefined};}
-   else if(action==='request-reactivation'){assert.equal(route.request().postDataJSON().expectedRevision,row.revision);row.state.change.status='requested';}
+   else if(action==='request-reactivation'){assert.equal(route.request().postDataJSON().expectedRevision,row.revision);row.state.change.status=row.state.change.selfService?'submitted':'requested';}
    else if(action==='refresh' && confirm){row.config=row.state.change.config;row.state={...row.state,config:row.config,onChain:{version:2,revision:'2'},change:{...row.state.change,status:'confirmed',transactionHash:'ef'.repeat(32)}};}
    else if(action!=='refresh')throw Error('Unexpected action '+action);
    row.revision++;row.state.revision++;return json(route,row);
@@ -67,5 +67,30 @@ try{
  await page.getByRole('button',{name:'Verify new domain',exact:true}).click();await dismiss();await page.getByRole('button',{name:'Request reactivation',exact:true}).click();await dismiss();
  await page.setViewportSize({width:320,height:640});await capture('07-compact-requested');assert.equal(tenants.PUBLIC.config.rpId,'old.example.test');
  assert.equal(calls.filter(p=>p.endsWith('/request-reactivation')).length,2);assert.equal(errors.length,0,errors.join('\n'));
- console.log('PASS: TESTNET and MAINNET update, DNS error clearing, immutable active config, pending reload, confirmed refresh, desktop/mobile/compact layouts.');
+ tenants.TESTNET=tenant('TESTNET');
+ tenants.TESTNET.state.change={action:'policy',status:'requested',selfService:true,config:{...tenants.TESTNET.config,origins:['http://localhost:5180']}};
+ confirm=false;
+ await page.goto(web+'/projects/fixture-project?view=domains&network=TESTNET');
+ await page.getByRole('heading',{name:'Ready to activate update',exact:true}).waitFor();
+ assert.equal(await page.getByText('Awaiting SocketFi authorization.',{exact:false}).count(),0);
+ for(const [width,height] of [[1440,1000],[390,844],[320,640]]){await page.setViewportSize({width,height});await capture('08-localhost-ready-'+width);}
+ await page.getByRole('button',{name:'Activate update',exact:true}).click();await dismiss();
+ await page.getByRole('heading',{name:'Confirming domain update',exact:true}).waitFor();
+ assert.deepEqual(tenants.TESTNET.config.origins,['http://localhost:5173']);
+ assert.equal(await page.getByRole('button',{name:'Activate update',exact:true}).count(),0);
+ await page.reload();await page.getByRole('heading',{name:'Confirming domain update',exact:true}).waitFor();
+ confirm=true;await page.getByRole('button',{name:'Refresh status',exact:true}).click();await dismiss();
+ await page.getByRole('heading',{name:'Domain update confirmed',exact:true}).waitFor();
+ assert.deepEqual(tenants.TESTNET.config.origins,['http://localhost:5180']);await capture('09-localhost-confirmed');
+ tenants.TESTNET=tenant('TESTNET');
+ tenants.TESTNET.state.change={action:'policy',status:'verified',selfService:true,config:{network:'TESTNET',rpId:'merchant.com',origins:['https://merchant.com'],authority:project.paymaster}};
+ confirm=false;await page.reload();await page.getByRole('heading',{name:'Ready to activate update',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Activate update',exact:true}).click();await dismiss();
+ await page.getByRole('heading',{name:'Confirming domain update',exact:true}).waitFor();
+ assert.equal(tenants.TESTNET.config.rpId,'localhost');
+ confirm=true;await page.getByRole('button',{name:'Refresh status',exact:true}).click();await dismiss();
+ await page.getByRole('heading',{name:'Domain update confirmed',exact:true}).waitFor();assert.equal(tenants.TESTNET.config.rpId,'merchant.com');
+ await capture('10-business-domain-confirmed');
+ assert.equal(calls.filter(p=>p.endsWith('/request-reactivation')).length,4);assert.equal(errors.length,0,errors.join('\n'));
+ console.log('PASS: TESTNET and MAINNET domain updates, DNS feedback, active config preservation, pending reload, localhost self-service submission/confirmation, desktop/mobile/compact layouts.');
 }finally{await browser.close();}

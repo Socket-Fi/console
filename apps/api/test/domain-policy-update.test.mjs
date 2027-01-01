@@ -69,3 +69,20 @@ test('stale browser approval cannot request a newer proposal from another tab',a
   await assert.rejects(tenantAction('owner','project','row',action),{statusCode:409});
  }assert.equal(f.calls.length,0);
 });
+
+test('localhost self-service survives the console bridge through preparation, submission and confirmation',async t=>{
+ const f=fixture(t),old=f.row().state;
+ const config={...f.active,origins:['http://localhost:5180']};
+ for(const status of ['requested','preparing','submitted']) {
+  const state={...old,revision:f.row().state.revision+1,change:{action:'policy',status,selfService:true,config}};
+  f.setResponse(state);
+  await tenantAction('owner','project','row',status==='requested'?'refresh':'request-reactivation',{expectedRevision:f.row().revision});
+  assert.equal(f.row().state.change.selfService,true);
+  assert.equal(f.row().state.change.status,status);
+  assert.deepEqual(f.row().config,f.active);
+ }
+ f.setResponse({...old,config,revision:f.row().state.revision+1,onChain:{version:2,revision:'2'},change:{action:'policy',status:'confirmed',selfService:true,config}});
+ await tenantAction('owner','project','row','refresh');
+ assert.deepEqual(f.row().config,config);
+ assert.equal(f.row().state.change.selfService,true);
+});
